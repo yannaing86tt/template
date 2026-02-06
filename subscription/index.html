@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark">
+  <title>SUB • {{ user.username }}</title>
+
+  <link rel="icon" type="image/svg+xml" href="https://cdn.jsdelivr.net/gh/samimifar/worldwithoutlimit@main/user-solid.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg0:#020617;
+      --bg1:#050a1b;
+      --tx:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.65);
+
+      --c1:#22d3ee; /* cyan */
+      --c2:#a78bfa; /* violet */
+      --c3:#fb7185; /* pink */
+      --c4:#4ade80; /* green */
+      --c5:#fbbf24; /* amber */
+
+      --glass: rgba(255,255,255,.06);
+      --bd: rgba(255,255,255,.12);
+      --shadow: 0 28px 80px rgba(0,0,0,.60);
+      --shadow2: 0 12px 30px rgba(0,0,0,.45);
+      --r: 30px;
+    }
+
+    *{ box-sizing:border-box; margin:0; padding:0; font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar{ display:none; }
+
+    body{
+      min-height:100vh;
+      color:var(--tx);
+      background:
+        radial-gradient(900px 700px at 10% 0%, rgba(34,211,238,.22), transparent 60%),
+        radial-gradient(900px 700px at 90% 0%, rgba(167,139,250,.22), transparent 60%),
+        radial-gradient(900px 700px at 50% 110%, rgba(251,113,133,.16), transparent 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+      background-attachment: fixed;
+      overflow-x:hidden;
+      user-select:none;
+    }
+
+    /* --- CHAOS LAYERS (CSS) --- */
+    body::before{
+      content:"";
+      position:fixed; inset:-2px;
+      pointer-events:none;
+      opacity:.35;
+      background:
+        /* grid */
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px) 0 0/36px 36px,
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px) 0 0/36px 36px,
+        /* micro dots */
+        radial-gradient(circle at 10% 20%, rgba(34,211,238,.25) 0 2px, transparent 3px) 0 0/180px 180px,
+        radial-gradient(circle at 70% 30%, rgba(167,139,250,.22) 0 2px, transparent 3px) 0 0/200px 200px,
+        radial-gradient(circle at 35% 78%, rgba(251,113,133,.20) 0 2px, transparent 3px) 0 0/220px 220px;
+      filter: blur(.2px);
+      animation: gridDrift 10s linear infinite;
+      mix-blend-mode: overlay;
+    }
+
+    body::after{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.22;
+      background:
+        repeating-linear-gradient(to bottom, rgba(255,255,255,.10) 0px, rgba(255,255,255,.10) 1px, transparent 2px, transparent 6px),
+        radial-gradient(1200px 800px at 50% 0%, transparent 55%, rgba(0,0,0,.60) 100%);
+      animation: scanMove 6s linear infinite;
+    }
+
+    @keyframes gridDrift{ 0%{ transform:translate3d(0,0,0);} 100%{ transform:translate3d(-36px,-36px,0);} }
+    @keyframes scanMove{ 0%{ transform:translateY(0);} 100%{ transform:translateY(36px);} }
+
+    /* --- CANVAS BACKGROUNDS --- */
+    .bg{
+      position:fixed; inset:0;
+      z-index:0;
+      pointer-events:none;
+    }
+    canvas.bg-layer{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+      opacity: .9;
+    }
+    #matrix{ opacity:.75; filter: contrast(1.2) saturate(1.2); }
+    #particles{ opacity:.95; filter: saturate(1.15); }
+    #nodes{ opacity:.85; mix-blend-mode: screen; }
+
+    /* --- LAYOUT --- */
+    .container{
+      width:100%;
+      max-width: 680px;
+      margin:0 auto;
+      padding: 28px 16px 40px;
+      position:relative;
+      z-index:2;
+    }
+
+    .hud{
+      position:relative;
+      border-radius: var(--r);
+      background: rgba(0,0,0,.30);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+    }
+
+    .hud::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(34,211,238,.22), transparent 55%),
+        radial-gradient(900px 420px at 100% 0%, rgba(167,139,250,.20), transparent 55%),
+        radial-gradient(900px 420px at 50% 120%, rgba(251,113,133,.16), transparent 65%);
+      filter: blur(18px);
+      opacity:.9;
+      pointer-events:none;
+      animation: glowFloat 5s ease-in-out infinite;
+    }
+    @keyframes glowFloat{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(10px);} }
+
+    .wrap{
+      position:relative;
+      padding: 18px;
+      z-index:1;
+    }
+
+    /* --- HEADER --- */
+    .topline{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.80);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing:.2px;
+      box-shadow: var(--shadow2);
+    }
+    .badge i{ color: var(--c1); }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+
+    .mini-btn{
+      border:none;
+      cursor:pointer;
+      border-radius: 999px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.88);
+      font-weight: 900;
+      font-size: 12px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      transition: transform .18s ease, filter .18s ease;
+      box-shadow: var(--shadow2);
+    }
+    .mini-btn:hover{ transform: translateY(-1px); filter: brightness(1.12); }
+    .mini-btn.on{ background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(167,139,250,.18)); }
+
+    .title{
+      margin-top: 8px;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.6px;
+      line-height: 1.06;
+      text-shadow: 0 12px 40px rgba(0,0,0,.55);
+    }
+
+    /* strong “glitch / chromatic” text */
+    .glitch{
+      position:relative;
+      display:inline-block;
+      filter: drop-shadow(0 0 18px rgba(34,211,238,.18));
+    }
+    .glitch::before,
+    .glitch::after{
+      content: attr(data-text);
+      position:absolute;
+      left:0; top:0;
+      width:100%;
+      pointer-events:none;
+      opacity:.55;
+      mix-blend-mode: screen;
+    }
+    .glitch::before{
+      color: rgba(34,211,238,.90);
+      transform: translate(1px,-1px);
+      animation: glitch 1.9s infinite linear alternate-reverse;
+    }
+    .glitch::after{
+      color: rgba(251,113,133,.75);
+      transform: translate(-1px,1px);
+      animation: glitch 1.5s infinite linear alternate;
+    }
+    @keyframes glitch{
+      0%{ clip-path: inset(0 0 92% 0); }
+      12%{ clip-path: inset(10% 0 72% 0); }
+      24%{ clip-path: inset(40% 0 40% 0); }
+      36%{ clip-path: inset(70% 0 10% 0); }
+      48%{ clip-path: inset(8% 0 78% 0); }
+      60%{ clip-path: inset(55% 0 25% 0); }
+      72%{ clip-path: inset(18% 0 62% 0); }
+      84%{ clip-path: inset(76% 0 6% 0); }
+      100%{ clip-path: inset(32% 0 52% 0); }
+    }
+
+    .subline{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .status-chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 7px 10px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing:.6px;
+      text-transform: uppercase;
+      margin-left: 10px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.88);
+      vertical-align: middle;
+    }
+
+    /* --- CARDS --- */
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .card{
+      position:relative;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(260px 140px at 10% 0%, rgba(34,211,238,.20), transparent 60%),
+        radial-gradient(260px 140px at 100% 0%, rgba(167,139,250,.18), transparent 60%),
+        radial-gradient(260px 140px at 50% 100%, rgba(251,113,133,.14), transparent 65%);
+      filter: blur(14px);
+      opacity:.8;
+      pointer-events:none;
+    }
+
+    .card-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      position:relative;
+      gap:10px;
+    }
+    .icon{
+      width: 40px; height: 40px;
+      border-radius: 14px;
+      display:flex; align-items:center; justify-content:center;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.25);
+    }
+    .icon i{ color: var(--c1); }
+    .icon.pink i{ color: var(--c3); }
+
+    .label{ margin-top: 10px; color: rgba(255,255,255,.62); font-size: 12px; position:relative; }
+    .value{ margin-top: 4px; font-size: 16px; font-weight: 900; letter-spacing: -0.2px; position:relative; }
+
+    /* --- SUB URL BLOCK --- */
+    .subcard{
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 22px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow2);
+      position:relative;
+      overflow:hidden;
+    }
+    .subrow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .suburl{
+      font-size: 12px;
+      color: rgba(255,255,255,.90);
+      opacity:.95;
+      max-width: 68%;
+      overflow:hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select:text;
+    }
+
+    /* --- TABS --- */
+    .tabs{
+      margin-top: 16px;
+      background: rgba(255,255,255,.025);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 26px;
+      padding: 14px;
+      box-shadow: var(--shadow2);
+      position:relative;
+    }
+
+    .tab-header{
+      display:flex;
+      padding: 6px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.10);
+      gap: 6px;
+    }
+
+    .tab-btn{
+      flex:1;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,.62);
+      padding: 10px 10px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing:.25px;
+      transition: transform .14s ease, background .14s ease, color .14s ease;
+    }
+    .tab-btn:hover{ transform: translateY(-1px); }
+    .tab-btn.active{
+      background: linear-gradient(135deg, rgba(34,211,238,.24), rgba(167,139,250,.20), rgba(251,113,133,.12));
+      color: rgba(255,255,255,.95);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 14px 36px rgba(0,0,0,.40);
+    }
+
+    .tab-content{ display:none; padding-top: 14px; animation: enter .25s ease-out both; }
+    .tab-content.active{ display:block; }
+
+    /* --- APPS / BUTTONS --- */
+    .app-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .app-btn{
+      text-decoration:none;
+      color: rgba(255,255,255,.92);
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      padding: 12px 12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      transition: transform .14s ease, filter .14s ease;
+    }
+    .app-btn:hover{ transform: translateY(-2px); filter: brightness(1.12); }
+    .app-btn i{ color: var(--c1); }
+
+    .hint{
+      margin: 10px 0 10px;
+      font-size: 12px;
+      color: rgba(251,191,36,.95);
+      background: rgba(251,191,36,.10);
+      border: 1px solid rgba(251,191,36,.22);
+      padding: 10px 12px;
+      border-radius: 16px;
+      text-align:center;
+    }
+
+    .btn{
+      width: 100%;
+      border:none;
+      cursor:pointer;
+      border-radius: 18px;
+      padding: 12px 14px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 10px;
+      font-weight: 900;
+      color: rgba(255,255,255,.95);
+      background: linear-gradient(135deg, rgba(34,211,238,.26), rgba(167,139,250,.22), rgba(251,113,133,.10));
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 18px 44px rgba(0,0,0,.42);
+      transition: transform .14s ease, filter .14s ease;
+    }
+    .btn:hover{ transform: translateY(-2px); filter: brightness(1.14) saturate(1.1); }
+    .btn.green{ background: linear-gradient(135deg, rgba(16,185,129,.34), rgba(34,211,238,.16)); }
+    .btn.dark{ background: rgba(0,0,0,.20); box-shadow:none; }
+    .btn i{ color: rgba(255,255,255,.95); }
+
+    /* --- SUPPORT --- */
+    .support{
+      margin-top: 16px;
+      display:flex;
+      justify-content:center;
+    }
+    .support a{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      text-decoration:none;
+      font-weight: 900;
+      color: rgba(10,12,18,.95);
+      background: #fff;
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+      transition: transform .14s ease, filter .14s ease;
+    }
+    .support a:hover{ transform: scale(1.03); filter: brightness(1.06); }
+
+    /* --- TOAST --- */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.62);
+      border: 1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(10px);
+      color: rgba(255,255,255,.92);
+      font-size: 12px;
+      font-weight: 900;
+      z-index: 9999;
+      transition: opacity .14s ease, transform .14s ease;
+      box-shadow: var(--shadow2);
+    }
+    .toast.show{
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes enter{ from{ opacity:0; transform: translateY(10px); } to{ opacity:1; transform: translateY(0);} }
+
+    @media (max-width: 460px){
+      .container{ padding: 22px 12px 34px; }
+      .wrap{ padding: 16px; }
+      .title{ font-size: 22px; }
+      .grid2{ grid-template-columns: 1fr; }
+      .app-grid{ grid-template-columns: 1fr; }
+      .suburl{ max-width: 60%; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+      body::before, body::after{ animation:none !important; }
+    }
+  </style>
+
+  <script>
+    const SupportID = "https://t.me/knowledgeshareinghub";
+  </script>
+</head>
+
+<body>
+  <!-- BACKGROUND CANVAS -->
+  <div class="bg">
+    <canvas id="matrix" class="bg-layer"></canvas>
+    <canvas id="particles" class="bg-layer"></canvas>
+    <canvas id="nodes" class="bg-layer"></canvas>
+  </div>
+
+  <div class="container">
+    <div class="hud">
+      <div class="wrap">
+        <div class="topline">
+          <div class="badge">
+            <i class="fa-solid fa-satellite-dish"></i>
+            <span>Knowledge Sharing Hub • Ultra Chaos Console</span>
+          </div>
+
+          <div class="controls">
+            <button class="mini-btn on" id="chaosBtn" type="button">
+              <i class="fa-solid fa-bolt"></i> Chaos ON
+            </button>
+            <button class="mini-btn" id="soundBtn" type="button">
+              <i class="fa-solid fa-volume-high"></i> Sound OFF
+            </button>
+          </div>
+        </div>
+
+        <div class="title">
+          <span class="glitch" data-text="{{ user.username }}">{{ user.username }}</span>
+          <span class="status-chip" id="statusChip" data-status="{{ user.status }}">
+            <span id="statusEmoji">✅</span>
+            <b>{{ user.status | title }}</b>
+          </span>
+        </div>
+
+        <div class="subline">
+          Matrix • Particles • Neural Lines • Glitch • Beeps  Mode 😈
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head">
+              <div class="icon"><i class="fa-solid fa-chart-pie"></i></div>
+              <div style="color:rgba(255,255,255,.55);font-size:11px;font-weight:900;">DATA</div>
+            </div>
+            <div class="label">Data Usage</div>
+            <div class="value">{{ user.used_traffic | bytesformat }}</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="icon pink"><i class="fa-solid fa-hourglass-half"></i></div>
+              <div style="color:rgba(255,255,255,.55);font-size:11px;font-weight:900;">TIME</div>
+            </div>
+            <div class="label">Time Left</div>
+            <div class="value" id="timeLeft">...</div>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <div class="subrow">
+            <div>
+              <div class="label" style="margin:0;">Subscription URL</div>
+              <div class="suburl" title="{{ user.subscription_url }}">{{ user.subscription_url }}</div>
+            </div>
+
+            <button class="btn dark" type="button" id="copySubBtn" style="width:auto;padding:10px 12px;border-radius:16px;">
+              <i class="fa-regular fa-copy"></i> Copy
+            </button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab-header">
+            <button class="tab-btn active" type="button" data-tab="android">Android</button>
+            <button class="tab-btn" type="button" data-tab="ios">iOS</button>
+            <button class="tab-btn" type="button" data-tab="win">Windows</button>
+          </div>
+
+          <div id="android" class="tab-content active">
+            <div class="app-grid">
+              <a href="https://play.google.com/store/apps/details?id=org.outline.android.client" target="_blank" rel="noopener" class="app-btn">
+                <i class="fab fa-google-play"></i> Outline
+              </a>
+              <a href="https://play.google.com/store/apps/details?id=app.hiddify.com" target="_blank" rel="noopener" class="app-btn">
+                <i class="fab fa-google-play"></i> Hiddify
+              </a>
+            </div>
+
+            <div class="hint">📌 Outline keys (SS) ကိုတစ်ချက်နှိပ်ပြီး Import လုပ်ပါ</div>
+
+            <button id="and-sg" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇸🇬</button>
+            <button id="and-sg1" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇮🇳</button>
+            <button id="and-india" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇺🇸</button>
+
+            <button class="btn green" type="button"
+              onclick="window.open('hiddify://install-config?url={{ user.subscription_url }}#{{ user.username }}')">
+              <i class="fa-solid fa-plus-circle"></i> Add to Hiddify (Subscription)
+            </button>
+          </div>
+
+          <div id="ios" class="tab-content">
+            <div class="app-grid">
+              <a href="https://apps.apple.com/us/app/outline-app/id1356177741" target="_blank" rel="noopener" class="app-btn">
+                <i class="fab fa-apple"></i> Outline
+              </a>
+              <a href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532" target="_blank" rel="noopener" class="app-btn">
+                <i class="fab fa-apple"></i> Hiddify
+              </a>
+            </div>
+
+            <div class="hint">📌 Outline keys (SS) ကိုတစ်ချက်နှိပ်ပြီး Import လုပ်ပါ</div>
+
+            <button id="ios-sg" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇸🇬</button>
+            <button id="ios-sg1" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇮🇳</button>
+            <button id="ios-india" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇺🇸</button>
+
+            <button class="btn green" type="button"
+              onclick="window.open('hiddify://install-config?url={{ user.subscription_url }}#{{ user.username }}')">
+              <i class="fa-solid fa-plus-circle"></i> Add to Hiddify (Subscription)
+            </button>
+          </div>
+
+          <div id="win" class="tab-content">
+            <div class="app-grid">
+              <a href="https://github.com/Jigsaw-Code/outline-apps/releases/latest" target="_blank" rel="noopener" class="app-btn">
+                <i class="fab fa-windows"></i> Outline PC
+              </a>
+              <a href="https://github.com/hiddify/hiddify-next/releases/latest" target="_blank" rel="noopener" class="app-btn">
+                <i class="fab fa-windows"></i> Hiddify PC
+              </a>
+            </div>
+
+            <div class="hint">📌 Outline keys (SS) ကိုတစ်ချက်နှိပ်ပြီး Import လုပ်ပါ</div>
+
+            <button id="win-sg" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇸🇬</button>
+            <button id="win-sg1" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇮🇳</button>
+            <button id="win-india" class="btn" type="button"><i class="fa-solid fa-key"></i> Add to Outline • 🇺🇸</button>
+
+            <button class="btn green" type="button"
+              onclick="window.open('hiddify://install-config?url={{ user.subscription_url }}#{{ user.username }}')">
+              <i class="fa-solid fa-plus-circle"></i> Add to Hiddify (Subscription)
+            </button>
+          </div>
+        </div>
+
+        <div class="support">
+          <a href="javascript:void(0)" id="supportBtn"><i class="fa-solid fa-headset"></i> Contact Support</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied ✅</div>
+
+  <script>
+    // =========================
+    //  TOAST
+    // =========================
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function toast(msg){
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1400);
+    }
+
+    // =========================
+    //  STATUS CHIP COLORS
+    // =========================
+    function applyStatusChip(){
+      const chip = document.getElementById("statusChip");
+      const emoji = document.getElementById("statusEmoji");
+      const s = (chip?.dataset?.status || "").toLowerCase();
+
+      const map = {
+        active:  { e:"✅", bg:"rgba(74,222,128,.18)", bd:"rgba(74,222,128,.35)", tx:"rgba(74,222,128,.95)" },
+        enabled: { e:"✅", bg:"rgba(74,222,128,.18)", bd:"rgba(74,222,128,.35)", tx:"rgba(74,222,128,.95)" },
+        disabled:{ e:"❌", bg:"rgba(251,113,133,.14)", bd:"rgba(251,113,133,.28)", tx:"rgba(251,113,133,.95)" },
+        expired: { e:"🪫", bg:"rgba(251,191,36,.14)", bd:"rgba(251,191,36,.26)", tx:"rgba(251,191,36,.95)" },
+        limited: { e:"⌛️", bg:"rgba(34,211,238,.12)", bd:"rgba(34,211,238,.24)", tx:"rgba(34,211,238,.95)" },
+      };
+
+      const pick = map[s] || { e:"🔌", bg:"rgba(167,139,250,.12)", bd:"rgba(167,139,250,.24)", tx:"rgba(167,139,250,.95)" };
+      if(emoji) emoji.textContent = pick.e;
+      if(chip){
+        chip.style.background = pick.bg;
+        chip.style.borderColor = pick.bd;
+        chip.style.color = pick.tx;
+      }
+    }
+
+    // =========================
+    //  TIME LEFT
+    // =========================
+    function getTimeRemaining(expiry) {
+      if (!expiry) return 'Unlimited';
+      const now = Math.floor(Date.now() / 1000);
+      const diff = expiry - now;
+      if (diff <= 0) return 'Expired';
+      const days = Math.floor(diff / 86400);
+      const hours = Math.floor((diff % 86400) / 3600);
+      const mins = Math.floor((diff % 3600) / 60);
+      if (days > 0) return `${days}d ${hours}h left`;
+      if (hours > 0) return `${hours}h ${mins}m left`;
+      return `${mins}m left`;
+    }
+
+    // =========================
+    //  TABS
+    // =========================
+    function initTabs(){
+      const btns = Array.from(document.querySelectorAll(".tab-btn"));
+      const panes = Array.from(document.querySelectorAll(".tab-content"));
+      function activate(tab){
+        panes.forEach(p => p.classList.toggle("active", p.id === tab));
+        btns.forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+        sfxClick();
+      }
+      btns.forEach(btn => btn.addEventListener("click", () => activate(btn.dataset.tab)));
+    }
+
+    // =========================
+    //  COPY SUB URL
+    // =========================
+    function initCopySub(){
+      const btn = document.getElementById("copySubBtn");
+      const url = `{{ user.subscription_url }}`;
+      if(!btn) return;
+
+      btn.addEventListener("click", async () => {
+        sfxClick();
+        try{
+          await navigator.clipboard.writeText(url);
+          toast("Subscription URL copied ✅");
+          sfxSuccess();
+        }catch(e){
+          toast("Copy failed ❌");
+          sfxFail();
+        }
+      });
+    }
+
+    // =========================
+    //  LINK BINDER (SS://)
+    // =========================
+    function bindOutlineLinks(){
+      const raw = {{ user.links | tojson }};
+      const allLinks = Array.isArray(raw) ? raw : [];
+      const ssLinks = allLinks.filter(l => typeof l === 'string' && l.startsWith('ss://'));
+
+      if (ssLinks.length > 0) {
+        const first = ssLinks[0];
+        const second = ssLinks[ssLinks.length - 1];
+        const last = ssLinks[ssLinks.length - 2] || ssLinks[0];
+
+        const binder = (ids, link) => ids.forEach(id => {
+          const btn = document.getElementById(id);
+          if (btn) btn.onclick = () => {
+            sfxClick();
+            toast("Opening… 🚀");
+            window.open(link);
+          };
+        });
+
+        binder(['and-sg', 'ios-sg', 'win-sg'], first);
+        binder(['and-sg1', 'ios-sg1', 'win-sg1'], second);
+        binder(['and-india', 'ios-india', 'win-india'], last);
+      }
+    }
+
+    // =========================
+//  SOUND (WebAudio) — SFX only (no ambient)
+//  requires user gesture
+// =========================
+let audioCtx = null;
+let master = null;
+let soundEnabled = false;
+
+function ensureAudio(){
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  master = audioCtx.createGain();
+  master.gain.value = 0.18; // SFX volume
+  master.connect(audioCtx.destination);
+}
+
+function setSound(on){
+  const btn = document.getElementById("soundBtn");
+  if (on){
+    ensureAudio();
+    audioCtx.resume?.();
+    soundEnabled = true;
+    btn.classList.add("on");
+    btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Sound ON';
+    toast("Sound enabled 🔊");
+    sfxSuccess();
+  }else{
+    soundEnabled = false;
+    btn.classList.remove("on");
+    btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Sound OFF';
+    toast("Sound muted 🔇");
+  }
+}
+
+function beep(freq=880, dur=0.07, gain=0.06, type="square"){
+  if (!soundEnabled) return;
+  ensureAudio();
+  audioCtx.resume?.();
+
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.value = gain;
+
+  o.connect(g).connect(master);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+
+function sfxClick(){ beep(840, 0.045, 0.045, "square"); }
+function sfxSuccess(){ beep(1040, 0.06, 0.06, "triangle"); beep(1320, 0.06, 0.05, "triangle"); }
+function sfxFail(){ beep(220, 0.12, 0.06, "sawtooth"); }
+
+function initSoundButton(){
+  const btn = document.getElementById("soundBtn");
+  btn.addEventListener("click", () => setSound(!soundEnabled));
+}
+
+    // =========================
+    //  CHAOS MODE (intensity)
+    // =========================
+    let chaos = true;
+    function setChaos(on){
+      chaos = !!on;
+      const btn = document.getElementById("chaosBtn");
+      if(chaos){
+        btn.classList.add("on");
+        btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Chaos ON';
+        toast("Chaos ON 😈");
+      }else{
+        btn.classList.remove("on");
+        btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Chaos OFF';
+        toast("Chaos OFF 🧊");
+      }
+    }
+    function initChaosButton(){
+      const btn = document.getElementById("chaosBtn");
+      btn.addEventListener("click", () => setChaos(!chaos));
+    }
+
+    // =========================
+    //  CANVAS BACKGROUNDS (Matrix + Particles + Nodes)
+    // =========================
+    const cvsMatrix = document.getElementById("matrix");
+    const cvsParticles = document.getElementById("particles");
+    const cvsNodes = document.getElementById("nodes");
+    const ctxM = cvsMatrix.getContext("2d");
+    const ctxP = cvsParticles.getContext("2d");
+    const ctxN = cvsNodes.getContext("2d");
+
+    let W=0, H=0, DPR=1;
+    let mouse = {x: 0, y: 0, active:false};
+
+    function resize(){
+      DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      W = Math.floor(window.innerWidth);
+      H = Math.floor(window.innerHeight);
+
+      [cvsMatrix, cvsParticles, cvsNodes].forEach(c => {
+        c.width = Math.floor(W * DPR);
+        c.height = Math.floor(H * DPR);
+        c.style.width = W + "px";
+        c.style.height = H + "px";
+      });
+
+      ctxM.setTransform(DPR,0,0,DPR,0,0);
+      ctxP.setTransform(DPR,0,0,DPR,0,0);
+      ctxN.setTransform(DPR,0,0,DPR,0,0);
+
+      initMatrix();
+      initParticles();
+    }
+
+    // ---- MATRIX ----
+    const glyphs = "アカサタナハマヤラワ0123456789$#@%&*+-=<>/\\|";
+    let matrixCols = [];
+    let fontSize = 14;
+
+    function initMatrix(){
+      fontSize = chaos ? 14 : 16;
+      const cols = Math.ceil(W / fontSize);
+      matrixCols = new Array(cols).fill(0).map(() => ({
+        y: Math.random()*H,
+        speed: (chaos ? (2 + Math.random()*4) : (1.2 + Math.random()*2.4)),
+      }));
+    }
+
+    function drawMatrix(){
+      // fade
+      ctxM.fillStyle = "rgba(0,0,0,0.10)";
+      ctxM.fillRect(0,0,W,H);
+
+      ctxM.font = `${fontSize}px monospace`;
+
+      for(let i=0;i<matrixCols.length;i++){
+        const col = matrixCols[i];
+        const x = i * fontSize;
+        const y = col.y;
+
+        const ch = glyphs[Math.floor(Math.random()*glyphs.length)];
+        const hue = 190 + (i % 60);
+        ctxM.fillStyle = `hsla(${hue}, 100%, 70%, ${chaos ? 0.95 : 0.55})`;
+        ctxM.fillText(ch, x, y);
+
+        col.y += col.speed * (chaos ? 1.25 : 1.0);
+        if(col.y > H + 40) col.y = -Math.random()*200;
+      }
+    }
+
+    // ---- PARTICLES ----
+    let particles = [];
+    let particleCount = 120;
+
+    function initParticles(){
+      particleCount = chaos ? 160 : 90;
+      particles = new Array(particleCount).fill(0).map(() => ({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        vx: (Math.random()*2 - 1) * (chaos ? 0.6 : 0.35),
+        vy: (Math.random()*2 - 1) * (chaos ? 0.6 : 0.35),
+        r: 1 + Math.random() * (chaos ? 1.8 : 1.2),
+        h: 180 + Math.random()*120,
+      }));
+    }
+
+    function drawParticles(){
+      ctxP.clearRect(0,0,W,H);
+
+      const linkDist = chaos ? 140 : 110;
+      const pull = chaos ? 0.015 : 0.010;
+
+      for(let i=0;i<particles.length;i++){
+        const p = particles[i];
+
+        // drift
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // wrap
+        if(p.x < -20) p.x = W + 20;
+        if(p.x > W + 20) p.x = -20;
+        if(p.y < -20) p.y = H + 20;
+        if(p.y > H + 20) p.y = -20;
+
+        // mouse pull
+        if(mouse.active){
+          const dx = mouse.x - p.x;
+          const dy = mouse.y - p.y;
+          const d2 = dx*dx + dy*dy;
+          if(d2 < 220*220){
+            p.vx += dx * pull / Math.max(60, Math.sqrt(d2));
+            p.vy += dy * pull / Math.max(60, Math.sqrt(d2));
+          }
+        }
+
+        // draw point
+        ctxP.beginPath();
+        ctxP.fillStyle = `hsla(${p.h}, 100%, 70%, ${chaos ? 0.95 : 0.70})`;
+        ctxP.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctxP.fill();
+      }
+
+      // connect lines
+      ctxP.lineWidth = 1;
+      for(let i=0;i<particles.length;i++){
+        for(let j=i+1;j<particles.length;j++){
+          const a = particles[i], b = particles[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const d = Math.sqrt(dx*dx + dy*dy);
+          if(d < linkDist){
+            const alpha = (1 - d/linkDist) * (chaos ? 0.30 : 0.18);
+            ctxP.strokeStyle = `rgba(34,211,238,${alpha})`;
+            ctxP.beginPath();
+            ctxP.moveTo(a.x, a.y);
+            ctxP.lineTo(b.x, b.y);
+            ctxP.stroke();
+          }
+        }
+      }
+    }
+
+    // ---- NODES / HUD RINGS ----
+    let t = 0;
+    function drawNodes(){
+      ctxN.clearRect(0,0,W,H);
+      t += 0.012 * (chaos ? 1.4 : 1.0);
+
+      const cx = W*0.5 + Math.cos(t*0.7)*40;
+      const cy = H*0.22 + Math.sin(t*0.9)*18;
+
+      // rings
+      for(let k=0;k<6;k++){
+        const r = 90 + k*28 + Math.sin(t + k)*8;
+        const a1 = t*1.2 + k;
+        const a2 = a1 + (Math.PI*1.2);
+
+        ctxN.strokeStyle = `hsla(${190 + k*18},100%,70%,${chaos ? 0.28 : 0.16})`;
+        ctxN.lineWidth = 2;
+        ctxN.beginPath();
+        ctxN.arc(cx, cy, r, a1, a2);
+        ctxN.stroke();
+      }
+
+      // random “signal rays”
+      const rays = chaos ? 22 : 12;
+      for(let i=0;i<rays;i++){
+        const ang = t*0.8 + i*(Math.PI*2/rays);
+        const len = 180 + (Math.sin(t*2 + i)*60);
+        ctxN.strokeStyle = `rgba(167,139,250,${chaos ? 0.16 : 0.10})`;
+        ctxN.lineWidth = 1;
+        ctxN.beginPath();
+        ctxN.moveTo(cx, cy);
+        ctxN.lineTo(cx + Math.cos(ang)*len, cy + Math.sin(ang)*len);
+        ctxN.stroke();
+      }
+    }
+
+    function loop(){
+      // intensity: when chaos off, reduce some layers
+      drawMatrix();
+      drawParticles();
+      drawNodes();
+      requestAnimationFrame(loop);
+    }
+
+    function initPointer(){
+      const set = (x,y) => { mouse.x = x; mouse.y = y; mouse.active = true; };
+      window.addEventListener("mousemove", (e) => set(e.clientX, e.clientY), {passive:true});
+      window.addEventListener("touchstart", (e) => {
+        const t = e.touches?.[0]; if(!t) return;
+        set(t.clientX, t.clientY);
+      }, {passive:true});
+      window.addEventListener("touchmove", (e) => {
+        const t = e.touches?.[0]; if(!t) return;
+        set(t.clientX, t.clientY);
+      }, {passive:true});
+      window.addEventListener("mouseleave", () => { mouse.active = false; }, {passive:true});
+      window.addEventListener("touchend", () => { mouse.active = false; }, {passive:true});
+    }
+
+    // =========================
+    //  INIT
+    // =========================
+    document.addEventListener("DOMContentLoaded", () => {
+      applyStatusChip();
+      initTabs();
+      initCopySub();
+      bindOutlineLinks();
+      initSoundButton();
+      initChaosButton();
+      initPointer();
+
+      {% if user.expire %}
+      document.getElementById('timeLeft').textContent = getTimeRemaining({{ user.expire }});
+      {% else %}
+      document.getElementById('timeLeft').textContent = 'Unlimited';
+      {% endif %}
+
+      const supportBtn = document.getElementById('supportBtn');
+      if (supportBtn) supportBtn.onclick = () => { sfxClick(); window.open(SupportID); };
+
+      // canvas
+      resize();
+      window.addEventListener("resize", resize, {passive:true});
+      loop();
+
+      // initial states
+      setChaos(true);
+      setSound(false);
+    });
+  </script>
+</body>
+</html>
